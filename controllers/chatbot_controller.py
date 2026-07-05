@@ -1,7 +1,8 @@
-from flask import request, jsonify
+from flask import request
 from flask_jwt_extended import jwt_required
 from google import genai
 from config import Config
+from utils.response import success_response, error_response
 
 client = genai.Client(api_key=Config.GEMINI_API_KEY)
 
@@ -9,6 +10,9 @@ client = genai.Client(api_key=Config.GEMINI_API_KEY)
 def ask_chatbot():
     data = request.get_json()
     user_message = data.get("message", "")
+
+    if not user_message:
+        return error_response(message="Message is required", status_code=400)
 
     system_prompt = """
 You are the official AI Mentor for SkillAura, an advanced learning platform.
@@ -31,11 +35,7 @@ CRITICAL RULES FOR ACCURACY:
             contents=f"{system_prompt}\n\nUser: {user_message}"
         )
 
-        return jsonify({
-            "reply": response.text
-        }), 200
+        return success_response(data={"reply": response.text}, message="Response generated")
 
     except Exception as e:
-        return jsonify({
-            "reply": f"Error: {str(e)}"
-        }), 500
+        return error_response(message=f"Error: {str(e)}", status_code=500)

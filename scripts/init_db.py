@@ -118,6 +118,23 @@ def init_db():
     db.quiz_attempts.create_indexes(quiz_attempt_indexes)
     logger.info("Created indexes for 'quiz_attempts'.")
 
+    # 8. Ensure all 34 requested architectural collections exist
+    required_collections = [
+        "users", "profiles", "skills", "roadmaps", "roadmap_modules", "lessons", 
+        "projects", "project_milestones", "quizzes", "questions", "quiz_attempts", 
+        "coding_challenges", "challenge_submissions", "activity_history", "xp_history", 
+        "levels", "achievements", "user_achievements", "leaderboards", "notifications", 
+        "bookmarks", "notes", "certificates", "goals", "learning_sessions", "communities", 
+        "comments", "likes", "followers", "study_groups", "companies", "placement_tracks", 
+        "resume_data", "analytics"
+    ]
+    
+    existing_collections = db.list_collection_names()
+    for col in required_collections:
+        if col not in existing_collections:
+            db.create_collection(col)
+            logger.info(f"Created collection: {col}")
+
     logger.info("Database optimization complete! 🎉")
 
 if __name__ == "__main__":

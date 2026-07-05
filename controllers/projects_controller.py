@@ -1,9 +1,6 @@
-from flask import jsonify
-from utils.db import db
+from services.projects_service import ProjectsService
+from utils.response import success_response, error_response
 
 def get_projects(skill_name=None):
-    query = {}
-    if skill_name:
-        query['skill'] = skill_name
-    projects = list(db.projects.find(query, {"_id": 0}))
-    return jsonify(projects), 200
+    projects = ProjectsService.get_projects(skill_name)
+    return success_response(data=projects, message="Projects fetched successfully")
