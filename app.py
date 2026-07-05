@@ -4,7 +4,7 @@ from config import Config
 from utils.extensions import bcrypt, jwt
 from utils.db import db
 from middleware.error_handler import init_error_handlers
-from middleware.security import init_security
+from middleware.security import init_security, limiter
 from loguru import logger
 import sys
 
@@ -31,6 +31,7 @@ from routes.notification_routes import notification_bp
 app.register_blueprint(auth_bp, url_prefix='/api/v1/auth')
 app.register_blueprint(admin_bp, url_prefix='/api/v1/admin')
 app.register_blueprint(notification_bp, url_prefix='/api/v1/notifications')
+limiter.exempt(notification_bp)
 app.register_blueprint(api_bp, url_prefix='/api/v1')
 
 @app.route('/')
