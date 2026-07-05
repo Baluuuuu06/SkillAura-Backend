@@ -18,11 +18,24 @@ def get_all_users():
         users_cursor = db.users.find({}, {"password": 0})
         users_list = []
         
+        stats = {
+            "total_users": 0,
+            "total_xp": 0,
+            "total_modules": 0,
+            "active_streaks": 0
+        }
+        
         for user in users_cursor:
             user['_id'] = str(user['_id'])
             users_list.append(user)
             
-        return success_response(data=users_list, message="Users fetched successfully.", status_code=200)
+            stats["total_users"] += 1
+            stats["total_xp"] += user.get("xp", 0)
+            stats["total_modules"] += len(user.get("completed_modules", []))
+            if user.get("current_streak", 0) > 0:
+                stats["active_streaks"] += 1
+            
+        return success_response(data={"users": users_list, "stats": stats}, message="Users fetched successfully.", status_code=200)
     except Exception as e:
         return error_response(message=f"Failed to fetch users: {str(e)}", status_code=500)
 
