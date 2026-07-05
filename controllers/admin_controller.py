@@ -80,35 +80,26 @@ def update_user_role(user_id):
     except Exception as e:
         return error_response(message=f"Failed to update user role: {str(e)}", status_code=500)
 
-def get_notifications():
-    claims = get_jwt()
-    if claims.get('role') != 'admin':
-        return error_response(message="Access denied.", status_code=403)
-        
-    try:
-        user_id = get_jwt_identity()
-        # Fetch unread notifications, sort by created_at descending
-        notifications = list(db.notifications.find({"user_id": user_id, "read": False}).sort("created_at", -1))
-        
-        # Format for frontend (convert ObjectIds if any, though we used UUIDs)
-        for n in notifications:
-            if "_id" in n and not isinstance(n["_id"], str):
-                n["_id"] = str(n["_id"])
-            if "created_at" in n:
-                del n["created_at"] # not needed for frontend
-                
-        return success_response(data=notifications, message="Notifications fetched successfully.", status_code=200)
-    except Exception as e:
-        return error_response(message=f"Failed to fetch notifications: {str(e)}", status_code=500)
+from services.notification_service import NotificationService
 
-def mark_notifications_read():
+def send_announcement():
     claims = get_jwt()
     if claims.get('role') != 'admin':
         return error_response(message="Access denied.", status_code=403)
         
     try:
-        user_id = get_jwt_identity()
-        db.notifications.update_many({"user_id": user_id, "read": False}, {"$set": {"read": True}})
-        return success_response(message="Notifications marked as read.", status_code=200)
+        data = request.get_json()
+        message = data.get('message')
+        
+        if not message:
+            return error_response(message="Announcement message is required.", status_code=400)
+            
+        success = NotificationService.notify_all_users(message)
+        
+        if success:
+            return success_response(message="Announcement sent to all users.", status_code=200)
+        else:
+            return error_response(message="Failed to send announcement to some users.", status_code=500)
+            
     except Exception as e:
-        return error_response(message=f"Failed to mark notifications read: {str(e)}", status_code=500)
+        return error_response(message=f"Failed to send announcement: {str(e)}", status_code=500)

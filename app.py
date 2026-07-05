@@ -27,8 +27,10 @@ init_error_handlers(app)
 from routes.auth_routes import auth_bp
 from routes.api_routes import api_bp
 from routes.admin_routes import admin_bp
+from routes.notification_routes import notification_bp
 app.register_blueprint(auth_bp, url_prefix='/api/v1/auth')
 app.register_blueprint(admin_bp, url_prefix='/api/v1/admin')
+app.register_blueprint(notification_bp, url_prefix='/api/v1/notifications')
 app.register_blueprint(api_bp, url_prefix='/api/v1')
 
 @app.route('/')
