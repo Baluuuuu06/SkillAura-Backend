@@ -6,4 +6,7 @@ class ProjectsService:
         query = {}
         if skill_name:
             query['skill'] = skill_name
-        return list(db.projects.find(query, {"_id": 0}))
+        projects = list(db.projects.find(query))
+        for p in projects:
+            p["_id"] = str(p["_id"])
+        return projects

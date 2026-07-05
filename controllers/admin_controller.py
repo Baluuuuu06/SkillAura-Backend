@@ -103,3 +103,98 @@ def send_announcement():
             
     except Exception as e:
         return error_response(message=f"Failed to send announcement: {str(e)}", status_code=500)
+
+# --- CMS: Skills ---
+
+def create_skill():
+    claims = get_jwt()
+    if claims.get('role') != 'admin': return error_response(message="Access denied.", status_code=403)
+    try:
+        data = request.get_json()
+        if not data.get('name'): return error_response(message="Skill name is required.", status_code=400)
+        
+        # Check if exists
+        if db.skills.find_one({"name": data['name']}):
+            return error_response(message="Skill already exists.", status_code=400)
+            
+        result = db.skills.insert_one(data)
+        data['_id'] = str(result.inserted_id)
+        return success_response(data=data, message="Skill created successfully.", status_code=201)
+    except Exception as e:
+        return error_response(message=f"Failed to create skill: {str(e)}", status_code=500)
+
+def update_skill(skill_id):
+    claims = get_jwt()
+    if claims.get('role') != 'admin': return error_response(message="Access denied.", status_code=403)
+    try:
+        data = request.get_json()
+        if '_id' in data: del data['_id']
+        from bson.objectid import ObjectId
+        
+        result = db.skills.update_one({"_id": ObjectId(skill_id)}, {"$set": data})
+        if result.matched_count == 0:
+            return error_response(message="Skill not found.", status_code=404)
+            
+        updated_skill = db.skills.find_one({"_id": ObjectId(skill_id)})
+        updated_skill['_id'] = str(updated_skill['_id'])
+        return success_response(data=updated_skill, message="Skill updated successfully.")
+    except Exception as e:
+        return error_response(message=f"Failed to update skill: {str(e)}", status_code=500)
+
+def delete_skill(skill_id):
+    claims = get_jwt()
+    if claims.get('role') != 'admin': return error_response(message="Access denied.", status_code=403)
+    try:
+        from bson.objectid import ObjectId
+        result = db.skills.delete_one({"_id": ObjectId(skill_id)})
+        if result.deleted_count == 0:
+            return error_response(message="Skill not found.", status_code=404)
+        return success_response(message="Skill deleted successfully.")
+    except Exception as e:
+        return error_response(message=f"Failed to delete skill: {str(e)}", status_code=500)
+
+# --- CMS: Projects ---
+
+def create_project():
+    claims = get_jwt()
+    if claims.get('role') != 'admin': return error_response(message="Access denied.", status_code=403)
+    try:
+        data = request.get_json()
+        if not data.get('title') or not data.get('skill'): 
+            return error_response(message="Title and skill are required.", status_code=400)
+            
+        result = db.projects.insert_one(data)
+        data['_id'] = str(result.inserted_id)
+        return success_response(data=data, message="Project created successfully.", status_code=201)
+    except Exception as e:
+        return error_response(message=f"Failed to create project: {str(e)}", status_code=500)
+
+def update_project(project_id):
+    claims = get_jwt()
+    if claims.get('role') != 'admin': return error_response(message="Access denied.", status_code=403)
+    try:
+        data = request.get_json()
+        if '_id' in data: del data['_id']
+        from bson.objectid import ObjectId
+        
+        result = db.projects.update_one({"_id": ObjectId(project_id)}, {"$set": data})
+        if result.matched_count == 0:
+            return error_response(message="Project not found.", status_code=404)
+            
+        updated_project = db.projects.find_one({"_id": ObjectId(project_id)})
+        updated_project['_id'] = str(updated_project['_id'])
+        return success_response(data=updated_project, message="Project updated successfully.")
+    except Exception as e:
+        return error_response(message=f"Failed to update project: {str(e)}", status_code=500)
+
+def delete_project(project_id):
+    claims = get_jwt()
+    if claims.get('role') != 'admin': return error_response(message="Access denied.", status_code=403)
+    try:
+        from bson.objectid import ObjectId
+        result = db.projects.delete_one({"_id": ObjectId(project_id)})
+        if result.deleted_count == 0:
+            return error_response(message="Project not found.", status_code=404)
+        return success_response(message="Project deleted successfully.")
+    except Exception as e:
+        return error_response(message=f"Failed to delete project: {str(e)}", status_code=500)

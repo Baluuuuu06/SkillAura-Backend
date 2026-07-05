@@ -5,7 +5,10 @@ from services.gamification_service import GamificationService
 class SkillsService:
     @staticmethod
     def get_all_skills():
-        return list(db.skills.find({}, {"_id": 0}))
+        skills = list(db.skills.find({}))
+        for s in skills:
+            s["_id"] = str(s["_id"])
+        return skills
 
     @staticmethod
     def get_roadmap(skill_name):
