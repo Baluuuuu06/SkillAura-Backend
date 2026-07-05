@@ -4,7 +4,7 @@ from controllers.notification_controller import get_notifications, mark_notifica
 
 notification_bp = Blueprint('notification_bp', __name__)
 
-@notification_bp.route('/', methods=['GET'])
+@notification_bp.route('', methods=['GET'])
 @jwt_required()
 def fetch_notifications():
     return get_notifications()
