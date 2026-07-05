@@ -66,3 +66,36 @@ def update_user_role(user_id):
         return success_response(message=f"User role updated to {new_role}.", status_code=200)
     except Exception as e:
         return error_response(message=f"Failed to update user role: {str(e)}", status_code=500)
+
+def get_notifications():
+    claims = get_jwt()
+    if claims.get('role') != 'admin':
+        return error_response(message="Access denied.", status_code=403)
+        
+    try:
+        user_id = get_jwt_identity()
+        # Fetch unread notifications, sort by created_at descending
+        notifications = list(db.notifications.find({"user_id": user_id, "read": False}).sort("created_at", -1))
+        
+        # Format for frontend (convert ObjectIds if any, though we used UUIDs)
+        for n in notifications:
+            if "_id" in n and not isinstance(n["_id"], str):
+                n["_id"] = str(n["_id"])
+            if "created_at" in n:
+                del n["created_at"] # not needed for frontend
+                
+        return success_response(data=notifications, message="Notifications fetched successfully.", status_code=200)
+    except Exception as e:
+        return error_response(message=f"Failed to fetch notifications: {str(e)}", status_code=500)
+
+def mark_notifications_read():
+    claims = get_jwt()
+    if claims.get('role') != 'admin':
+        return error_response(message="Access denied.", status_code=403)
+        
+    try:
+        user_id = get_jwt_identity()
+        db.notifications.update_many({"user_id": user_id, "read": False}, {"$set": {"read": True}})
+        return success_response(message="Notifications marked as read.", status_code=200)
+    except Exception as e:
+        return error_response(message=f"Failed to mark notifications read: {str(e)}", status_code=500)

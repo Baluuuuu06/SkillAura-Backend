@@ -6,6 +6,7 @@ from flask_jwt_extended import create_access_token, create_refresh_token
 from google.oauth2 import id_token
 from google.auth.transport import requests
 import os
+from services.notification_service import NotificationService
 
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
 
@@ -44,6 +45,9 @@ class AuthService:
         
         result = UserRepository.create_user(new_user)
         logger.info(f"User {email} registered successfully with ID {result.inserted_id}")
+        
+        # Notify admins
+        NotificationService.notify_admins(f"New user {name} ({email}) has joined!")
         
         # Auto login after registration
         user = UserRepository.find_by_email(email)
@@ -113,6 +117,8 @@ class AuthService:
                 }
                 UserRepository.create_user(new_user)
                 user = UserRepository.find_by_email(email)
+                # Notify admins
+                NotificationService.notify_admins(f"New user {name} ({email}) has joined via Google!")
                 
             logger.info(f"Google login successful for {email}")
             return AuthService._generate_auth_tokens(user)

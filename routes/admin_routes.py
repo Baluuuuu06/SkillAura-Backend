@@ -1,6 +1,6 @@
 from flask import Blueprint
 from flask_jwt_extended import jwt_required
-from controllers.admin_controller import get_all_users, delete_user, update_user_role
+from controllers.admin_controller import get_all_users, delete_user, update_user_role, get_notifications, mark_notifications_read
 
 admin_bp = Blueprint('admin_bp', __name__)
 
@@ -18,3 +18,13 @@ def remove_user(user_id):
 @jwt_required()
 def change_role(user_id):
     return update_user_role(user_id)
+
+@admin_bp.route('/notifications', methods=['GET'])
+@jwt_required()
+def fetch_notifications():
+    return get_notifications()
+
+@admin_bp.route('/notifications/read', methods=['POST'])
+@jwt_required()
+def read_notifications():
+    return mark_notifications_read()
