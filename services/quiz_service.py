@@ -1,7 +1,7 @@
 from bson.objectid import ObjectId
 from datetime import datetime
 from loguru import logger
-import random
+import re
 from utils.db import db
 from services.gamification_service import GamificationService
 
@@ -13,7 +13,7 @@ class QuizService:
         Does not return the correct answers to the client.
         """
         pipeline = [
-            {"$match": {"topic": {"$regex": f"^{topic}$", "$options": "i"}}},
+            {"$match": {"topic": {"$regex": f"^{re.escape(topic)}$", "$options": "i"}}},
             {"$sample": {"size": count}}
         ]
         
@@ -48,6 +48,23 @@ class QuizService:
             ...
         ]
         """
+        if not isinstance(submitted_answers, list) or not 1 <= len(submitted_answers) <= 5:
+            raise ValueError("Submit between one and five answers.")
+        seen = set()
+        for item in submitted_answers:
+            if not isinstance(item, dict):
+                raise ValueError("Each answer must be an object.")
+            q_id = item.get("question_id")
+            selected = item.get("selected_options", [])
+            if not isinstance(q_id, str) or not ObjectId.is_valid(q_id):
+                raise ValueError("Invalid question ID.")
+            if not isinstance(selected, list) or not all(isinstance(option, str) for option in selected):
+                raise ValueError("Selected options must be a list of strings.")
+            canonical_id = str(ObjectId(q_id))
+            if canonical_id in seen:
+                raise ValueError("Duplicate question ID.")
+            seen.add(canonical_id)
+
         correct_count = 0
         total_questions = len(submitted_answers)
         
@@ -60,12 +77,12 @@ class QuizService:
             q_id = item.get("question_id")
             selected = item.get("selected_options", [])
             
-            if not q_id:
-                continue
-                
-            q = db.questions.find_one({"_id": ObjectId(q_id)})
+            q = db.questions.find_one({
+                "_id": ObjectId(q_id),
+                "topic": {"$regex": f"^{re.escape(topic)}$", "$options": "i"},
+            })
             if not q:
-                continue
+                raise ValueError("Question not found for this topic.")
                 
             correct_answers = q.get("correctAnswers", [])
             
